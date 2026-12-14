@@ -19,6 +19,7 @@ import '../template/template_layout.dart';
 import '../template/template_spec.dart';
 import 'result_screen.dart';
 import 'theme.dart';
+import 'widgets/brand.dart';
 import 'widgets/focus_preview.dart';
 import 'widgets/form_parts.dart';
 import 'widgets/juice_preview.dart';
@@ -690,7 +691,7 @@ class _EditorScreenState extends State<EditorScreen>
   }
 
   Widget _pagePane() => ColoredBox(
-    color: const Color(0xFFE2E0DC),
+    color: _pageBackground,
     child: Column(
       children: [
         if (_pagePart == null) _pageHint() else _pageBar(),
@@ -713,33 +714,16 @@ class _EditorScreenState extends State<EditorScreen>
     ),
   );
 
-  Widget _pageHint() => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-    child: Material(
-      color: Brand.charcoal,
-      borderRadius: BorderRadius.circular(14),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-        child: Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Tap the part of the page you want to change.',
-                style: TextStyle(color: Colors.white, fontSize: 14),
-              ),
-            ),
-            const SizedBox(width: 8),
-            FilledButton(
-              onPressed: _stopPageEditing,
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Brand.charcoal,
-              ),
-              child: const Text('DONE EDITING'),
-            ),
-          ],
-        ),
+  Widget _pageHint() => _PageBar(
+    text: 'Tap the part of the page you want to change.',
+    button: FilledButton(
+      onPressed: _stopPageEditing,
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        textStyle: Brand.heading(16).copyWith(letterSpacing: 0.8),
       ),
+      child: const Text('DONE EDITING'),
     ),
   );
 
@@ -988,7 +972,7 @@ class _EditorScreenState extends State<EditorScreen>
             decoration: BoxDecoration(
               color: full && width == null
                   ? const Color(0xFFA9A7A2)
-                  : Brand.charcoal,
+                  : Brand.teal,
               borderRadius: BorderRadius.circular(12),
             ),
             child: child,
@@ -1108,7 +1092,41 @@ class _EditorScreenState extends State<EditorScreen>
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.isNew ? 'NEW DAILY JUICE' : 'EDIT DAILY JUICE'),
+          flexibleSpace: const ClipRRect(
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+            child: BandStripes(),
+          ),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(widget.isNew ? 'NEW DAILY JUICE' : 'EDIT DAILY JUICE'),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: _saveStatus.isEmpty
+                    ? const SizedBox.shrink()
+                    : Row(
+                        key: ValueKey(_saveStatus),
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.check,
+                            size: 13,
+                            color: Color(0xD9FFFFFF),
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            _saveStatus,
+                            style: const TextStyle(
+                              color: Color(0xD9FFFFFF),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
           actions: [
             PopupMenuButton<String>(
               onSelected: (v) {
@@ -1130,14 +1148,31 @@ class _EditorScreenState extends State<EditorScreen>
           ],
           bottom: wide
               ? null
-              : TabBar(
+              : BandTabs(
                   controller: _tabs,
-                  labelStyle: Brand.heading(17),
-                  indicatorColor: Brand.charcoal,
-                  labelColor: Brand.ink,
                   tabs: const [
-                    Tab(text: 'WRITE'),
-                    Tab(text: 'LIVE PREVIEW'),
+                    Tab(
+                      height: 38,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.edit_outlined, size: 17),
+                          SizedBox(width: 6),
+                          Text('WRITE'),
+                        ],
+                      ),
+                    ),
+                    Tab(
+                      height: 38,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.article_outlined, size: 17),
+                          SizedBox(width: 6),
+                          Text('SEE THE PAGE'),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
         ),
@@ -1176,7 +1211,7 @@ class _EditorScreenState extends State<EditorScreen>
           )
         else if (showArea)
           Material(
-            color: const Color(0xFFE2E0DC),
+            color: _pageBackground,
             child: InkWell(
               onTap: () => setState(() => _showFocusPreview = true),
               child: const SizedBox(
@@ -1214,53 +1249,70 @@ class _EditorScreenState extends State<EditorScreen>
       JuiceField.branch,
     ]);
     final ready = done == total && profileOk;
-    return Material(
-      color: Colors.white,
-      elevation: 8,
+    final complete = [
+      for (final fields in Validation.sections) _complete(fields),
+    ];
+    final missing = [
+      for (var i = 0; i < complete.length; i++)
+        if (!complete[i]) _sectionNames[i],
+      if (!profileOk) 'your profile',
+    ];
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Brand.line)),
+      ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.only(bottom: 8),
                 child: Row(
                   children: [
-                    _ProgressDots(
-                      complete: [
-                        for (final fields in Validation.sections)
-                          _complete(fields),
-                      ],
-                    ),
+                    _ProgressBars(complete: complete),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        ready
-                            ? 'Ready to generate'
-                            : '$done of $total sections complete',
-                        style: TextStyle(
-                          color: ready ? Brand.ok : Brand.muted,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      child: ready
+                          ? Text(
+                              'All $total parts done – ready to generate',
+                              style: const TextStyle(
+                                color: Brand.ok,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            )
+                          : Text.rich(
+                              TextSpan(
+                                text: 'Still needed: ',
+                                children: [
+                                  TextSpan(
+                                    text: missing.join(', '),
+                                    style: const TextStyle(
+                                      color: Brand.ink,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Brand.muted,
+                                fontSize: 13,
+                              ),
+                            ),
                     ),
-                    if (_saveStatus.isNotEmpty)
-                      Text(
-                        _saveStatus,
-                        style: const TextStyle(
-                          color: Brand.muted,
-                          fontSize: 12,
-                        ),
-                      ),
                   ],
                 ),
               ),
               FilledButton.icon(
                 onPressed: _generate,
+                style: Brand.mainAction(height: 54),
                 icon: const Icon(Icons.auto_awesome_outlined),
                 label: const Text('GENERATE DAILY JUICE'),
               ),
@@ -1270,6 +1322,15 @@ class _EditorScreenState extends State<EditorScreen>
       ),
     );
   }
+
+  /// The names of [Validation.sections], as the author sees them.
+  static const _sectionNames = [
+    'Title',
+    'Date',
+    'Theme Scripture',
+    'Main Message',
+    'Further Study',
+  ];
 
   Widget _form() => ListView(
     controller: _scroll,
@@ -1341,19 +1402,23 @@ class _EditorScreenState extends State<EditorScreen>
       _issueFor(JuiceField.surname),
       _issueFor(JuiceField.branch),
     ].whereType<String>().join('\n');
-    return Container(
+    return Padding(
       key: _keys[JuiceField.profileImage],
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Brand.stripe,
-        borderRadius: BorderRadius.circular(12),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            TemplateLayoutEngine.authorLine(_juice.authorFullName),
-            style: Brand.heading(19),
+          Row(
+            children: [
+              const Icon(Icons.person_outline, size: 18, color: Brand.tealDark),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  TemplateLayoutEngine.authorLine(_juice.authorFullName),
+                  style: Brand.heading(17, color: Brand.tealDark),
+                ),
+              ),
+            ],
           ),
           FieldMessage(photoIssue),
           FieldMessage(profileIssue.isEmpty ? null : profileIssue),
@@ -1366,6 +1431,7 @@ class _EditorScreenState extends State<EditorScreen>
     key: _keys[JuiceField.title],
     title: 'Title',
     section: SectionStyle.title,
+    number: 1,
     complete: _complete([JuiceField.title]),
     trailing: LimitCounter(
       count: countWords(_title.text),
@@ -1409,6 +1475,7 @@ class _EditorScreenState extends State<EditorScreen>
       key: _keys[JuiceField.date],
       title: 'Date',
       section: SectionStyle.date,
+      number: 2,
       complete: _complete([JuiceField.date]),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1452,6 +1519,7 @@ class _EditorScreenState extends State<EditorScreen>
     key: _keys[JuiceField.scripture],
     title: 'Theme Scripture',
     section: SectionStyle.scripture,
+    number: 3,
     complete: _complete([JuiceField.scripture, JuiceField.scriptureReference]),
     trailing: LimitCounter(
       count: countWords(_scripture.text),
@@ -1505,6 +1573,7 @@ class _EditorScreenState extends State<EditorScreen>
     key: _keys[JuiceField.message],
     title: 'Main Message',
     section: SectionStyle.message,
+    number: 4,
     complete: _complete([JuiceField.message]),
     trailing: LimitCounter(
       count: countWords(_message.text),
@@ -1543,6 +1612,7 @@ class _EditorScreenState extends State<EditorScreen>
       key: _keys[JuiceField.furtherStudy],
       title: 'Further Study',
       section: SectionStyle.furtherStudy,
+      number: 5,
       complete: _complete([JuiceField.furtherStudy]),
       trailing: LimitCounter(
         count: filled,
@@ -1620,39 +1690,33 @@ class _EditorScreenState extends State<EditorScreen>
   }
 }
 
-/// One dot per section, in its colour, filled once the section is done.
-class _ProgressDots extends StatelessWidget {
-  const _ProgressDots({required this.complete});
+/// One short bar per section, green once the section is done.
+class _ProgressBars extends StatelessWidget {
+  const _ProgressBars({required this.complete});
 
   final List<bool> complete;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      for (var i = 0; i < SectionStyle.all.length; i++)
-        Padding(
-          padding: const EdgeInsets.only(right: 4),
-          child: AnimatedContainer(
+  Widget build(BuildContext context) => Semantics(
+    label:
+        '${complete.where((c) => c).length} of ${complete.length} '
+        'parts done',
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < complete.length; i++)
+          AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            width: 16,
-            height: 16,
+            width: 18,
+            height: 6,
+            margin: EdgeInsets.only(right: i == complete.length - 1 ? 0 : 4),
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: complete[i] ? SectionStyle.all[i].color : Colors.white,
-              border: Border.all(
-                color: SectionStyle.all[i].color.withValues(
-                  alpha: complete[i] ? 1 : 0.45,
-                ),
-                width: 1.6,
-              ),
+              color: complete[i] ? Brand.ok : Brand.tealSoft,
+              borderRadius: BorderRadius.circular(3),
             ),
-            child: complete[i]
-                ? const Icon(Icons.check, size: 11, color: Colors.white)
-                : null,
           ),
-        ),
-    ],
+      ],
+    ),
   );
 }
 
@@ -1716,33 +1780,67 @@ class _PreviewPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: const Color(0xFFE2E0DC),
-    child: Stack(
+    color: _pageBackground,
+    child: Column(
       children: [
-        Positioned.fill(
-          child: ZoomablePreview(
-            child: JuicePreview(layout: layout, photo: photo, crop: crop),
-          ),
-        ),
-        if (loading) const LinearProgressIndicator(minHeight: 2),
-        Positioned(
-          right: 12,
-          bottom: 12,
-          child: FilledButton.icon(
+        _PageBar(
+          text: 'Pinch to zoom in.',
+          button: FilledButton.icon(
             onPressed: onEditHere,
             style: FilledButton.styleFrom(
-              backgroundColor: Brand.charcoal,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(0, 38),
+              minimumSize: const Size(0, 40),
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              elevation: 3,
-              textStyle: Brand.heading(15),
+              textStyle: Brand.heading(16).copyWith(letterSpacing: 0.8),
             ),
             icon: const Icon(Icons.edit_outlined, size: 18),
             label: const Text('EDIT HERE'),
           ),
         ),
+        if (loading) const LinearProgressIndicator(minHeight: 2),
+        Expanded(
+          child: ZoomablePreview(
+            child: JuicePreview(layout: layout, photo: photo, crop: crop),
+          ),
+        ),
       ],
+    ),
+  );
+}
+
+/// Grey-green behind the page, so its white stands out.
+const _pageBackground = Color(0xFFE3EAE9);
+
+/// A white bar above the page: a short hint and one button.
+class _PageBar extends StatelessWidget {
+  const _PageBar({required this.text, required this.button});
+
+  final String text;
+  final Widget button;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Brand.line),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.touch_app_outlined, size: 20, color: Brand.teal),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(color: Brand.ink, fontSize: 14),
+            ),
+          ),
+          const SizedBox(width: 8),
+          button,
+        ],
+      ),
     ),
   );
 }

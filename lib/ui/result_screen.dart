@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
@@ -14,6 +13,7 @@ import '../template/template_painter.dart';
 import '../template/template_spec.dart';
 import 'editor_screen.dart';
 import 'theme.dart';
+import 'widgets/brand.dart';
 import 'widgets/juice_preview.dart';
 
 /// The finished Daily Juice: rendered at full resolution, ready to export.
@@ -144,8 +144,9 @@ class _ResultScreenState extends State<ResultScreen> {
     final path = _path;
     if (png == null || (!kIsWeb && path == null)) return;
     final box = button.findRenderObject() as RenderBox?;
-    final origin =
-        box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
     setState(() => _busy = true);
     try {
       final result = await SharePlus.instance.share(
@@ -190,14 +191,30 @@ class _ResultScreenState extends State<ResultScreen> {
   @override
   Widget build(BuildContext context) {
     final png = _png;
+    final juice = _juice;
     return Scaffold(
       appBar: AppBar(
+        flexibleSpace: const ClipRRect(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+          child: BandStripes(),
+        ),
         title: const Text('YOUR DAILY JUICE'),
         actions: [
-          TextButton.icon(
-            onPressed: _edit,
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('EDIT'),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: OutlinedButton.icon(
+              onPressed: _edit,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                backgroundColor: Colors.transparent,
+                side: const BorderSide(color: Color(0x99FFFFFF)),
+                minimumSize: const Size(0, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                textStyle: Brand.heading(16).copyWith(letterSpacing: 0.8),
+              ),
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: const Text('EDIT'),
+            ),
           ),
         ],
       ),
@@ -220,39 +237,45 @@ class _ResultScreenState extends State<ResultScreen> {
                 ],
               ),
             )
-          : ColoredBox(
-              color: const Color(0xFFE2E0DC),
-              child: ZoomablePreview(
-                child: AspectRatio(
-                  aspectRatio: TemplateSpec.width / TemplateSpec.height,
-                  child: DecoratedBox(
-                    decoration: const BoxDecoration(
-                      boxShadow: [
-                        BoxShadow(
-                          color: Color(0x33000000),
-                          blurRadius: 12,
-                          offset: Offset(0, 4),
+          : Column(
+              children: [
+                if (juice != null) _ReadyHeader(juice: juice),
+                Expanded(
+                  child: ZoomablePreview(
+                    child: AspectRatio(
+                      aspectRatio: TemplateSpec.width / TemplateSpec.height,
+                      child: DecoratedBox(
+                        decoration: const BoxDecoration(
+                          boxShadow: [
+                            BoxShadow(
+                              color: Color(0x2E000000),
+                              blurRadius: 16,
+                              offset: Offset(0, 6),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    child: Image.memory(
-                      png,
-                      filterQuality: FilterQuality.medium,
-                      gaplessPlayback: true,
+                        child: Image.memory(
+                          png,
+                          filterQuality: FilterQuality.medium,
+                          gaplessPlayback: true,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
       bottomNavigationBar: png == null
           ? null
-          : Material(
-              color: Colors.white,
-              elevation: 8,
+          : DecoratedBox(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border(top: BorderSide(color: Brand.line)),
+              ),
               child: SafeArea(
                 top: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -260,21 +283,30 @@ class _ResultScreenState extends State<ResultScreen> {
                         children: [
                           Expanded(
                             child: Builder(
-                              builder: (button) => OutlinedButton.icon(
+                              builder: (button) => FilledButton.icon(
                                 onPressed: _busy
                                     ? null
                                     : () => _saveToGallery(button),
+                                style: Brand.mainAction(),
                                 icon: const Icon(Icons.download_outlined),
                                 label: const Text('SAVE'),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Builder(
-                              builder: (button) => FilledButton.icon(
-                                onPressed:
-                                    _busy ? null : () => _share(button),
+                              builder: (button) => OutlinedButton.icon(
+                                onPressed: _busy ? null : () => _share(button),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(64, 56),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  textStyle: Brand.heading(
+                                    20,
+                                  ).copyWith(letterSpacing: 1.2),
+                                ),
                                 icon: const Icon(Icons.share_outlined),
                                 label: const Text('SHARE'),
                               ),
@@ -282,7 +314,7 @@ class _ResultScreenState extends State<ResultScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       Text(
                         _iPhoneWeb
                             ? 'Tip: tap SAVE, then “Save Image” to add it to '
@@ -310,17 +342,71 @@ class _ResultScreenState extends State<ResultScreen> {
     );
   }
 
-  Widget _message(String text, {bool showEdit = false}) => Center(
+  Widget _message(String text, {bool showEdit = false}) => _MessageBody(
+    text: text,
+    action: showEdit
+        ? FilledButton(onPressed: _edit, child: const Text('EDIT'))
+        : null,
+  );
+}
+
+/// "Your Daily Juice is ready", with its title and date.
+class _ReadyHeader extends StatelessWidget {
+  const _ReadyHeader({required this.juice});
+
+  final DailyJuice juice;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+    child: Row(
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(
+            color: Color(0xFFE3F1E4),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.check, color: Brand.ok, size: 26),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('YOUR DAILY JUICE IS READY', style: Brand.heading(22)),
+              const SizedBox(height: 2),
+              Text(
+                '${juice.title.trim().isEmpty ? 'Untitled' : juice.title.trim()}'
+                ' · ${friendlyDate(juice.date)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Brand.muted, fontSize: 13.5),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _MessageBody extends StatelessWidget {
+  const _MessageBody({required this.text, this.action});
+
+  final String text;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Center(
     child: Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(text, style: const TextStyle(fontSize: 15, height: 1.4)),
-          if (showEdit) ...[
-            const SizedBox(height: 16),
-            FilledButton(onPressed: _edit, child: const Text('EDIT')),
-          ],
+          if (action != null) ...[const SizedBox(height: 16), action!],
         ],
       ),
     ),

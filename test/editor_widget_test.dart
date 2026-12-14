@@ -188,7 +188,7 @@ void main() {
 
     Future<void> startEditing(WidgetTester tester) async {
       await _pumpEditor(tester);
-      await tester.tap(find.text('LIVE PREVIEW'));
+      await tester.tap(find.text('SEE THE PAGE'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('EDIT HERE'));
       await tester.pumpAndSettle();

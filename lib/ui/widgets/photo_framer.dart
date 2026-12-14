@@ -100,108 +100,134 @@ class _PhotoFramerState extends State<PhotoFramer> {
     widget.onChanged(PhotoCrop.auto(_imageSize, _slot));
   }
 
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
+  Widget _zoom() => Row(
     children: [
-      Center(
-        child: SizedBox(
-          width: 210,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth;
-              return GestureDetector(
-                onScaleStart: (_) => _startZoom = widget.crop.zoom,
-                onScaleUpdate: (d) {
-                  final toSlot = _slot.width / width;
-                  var crop = widget.crop;
-                  if (d.pointerCount > 1) {
-                    crop = crop.withZoom(_startZoom * d.scale);
-                  }
-                  crop = crop.panBy(
-                    d.focalPointDelta * toSlot,
-                    _imageSize,
-                    _slot,
-                  );
-                  widget.onChanged(crop);
-                },
-                child: Stack(
-                  children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        border: Border.all(color: const Color(0xFFBDBBB7)),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x40000000),
-                            blurRadius: 8,
-                            offset: Offset(3, 4),
-                          ),
-                        ],
-                      ),
-                      child: CroppedPhoto(
-                        image: widget.image,
-                        crop: widget.crop,
-                      ),
-                    ),
-                    Positioned(
-                      left: 6,
-                      top: 6,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: const Color(0x993D3D39),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Icon(
-                          Icons.open_with,
-                          size: 16,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
+      const Icon(Icons.zoom_out, size: 20, color: Brand.muted),
+      Expanded(
+        child: Slider(
+          value: widget.crop.zoom.clamp(1.0, PhotoCrop.maxZoom),
+          min: 1,
+          max: PhotoCrop.maxZoom,
+          label: 'Zoom',
+          onChanged: (z) => widget.onChanged(
+            widget.crop.withZoom(z).panBy(Offset.zero, _imageSize, _slot),
           ),
         ),
       ),
-      const SizedBox(height: 10),
-      Row(
-        children: [
-          const Icon(Icons.zoom_out, size: 20, color: Brand.muted),
-          Expanded(
-            child: Slider(
-              value: widget.crop.zoom.clamp(1.0, PhotoCrop.maxZoom),
-              min: 1,
-              max: PhotoCrop.maxZoom,
-              label: 'Zoom',
-              onChanged: (z) => widget.onChanged(
-                widget.crop.withZoom(z).panBy(Offset.zero, _imageSize, _slot),
+      const Icon(Icons.zoom_in, size: 20, color: Brand.muted),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      // On a phone: the photo on the left, zoom and arrows beside it.
+      if (c.maxWidth >= 300) {
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: 124, child: _photo()),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Drag the photo, or use the arrows.',
+                    style: TextStyle(color: Brand.muted, fontSize: 13),
+                  ),
+                  _zoom(),
+                  _MovePad(
+                    onStart: _startRepeat,
+                    onEnd: _stopRepeat,
+                    onReset: _reset,
+                    compact: true,
+                  ),
+                ],
               ),
             ),
-          ),
-          const Icon(Icons.zoom_in, size: 20, color: Brand.muted),
+          ],
+        );
+      }
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Center(child: SizedBox(width: 210, child: _photo())),
+          const SizedBox(height: 10),
+          _zoom(),
+          const SizedBox(height: 4),
+          _MovePad(onStart: _startRepeat, onEnd: _stopRepeat, onReset: _reset),
         ],
-      ),
-      const SizedBox(height: 4),
-      _MovePad(onStart: _startRepeat, onEnd: _stopRepeat, onReset: _reset),
-    ],
+      );
+    },
+  );
+
+  Widget _photo() => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      return GestureDetector(
+        onScaleStart: (_) => _startZoom = widget.crop.zoom,
+        onScaleUpdate: (d) {
+          final toSlot = _slot.width / width;
+          var crop = widget.crop;
+          if (d.pointerCount > 1) {
+            crop = crop.withZoom(_startZoom * d.scale);
+          }
+          crop = crop.panBy(d.focalPointDelta * toSlot, _imageSize, _slot);
+          widget.onChanged(crop);
+        },
+        child: Stack(
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFFBDBBB7)),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x40000000),
+                    blurRadius: 8,
+                    offset: Offset(3, 4),
+                  ),
+                ],
+              ),
+              child: CroppedPhoto(image: widget.image, crop: widget.crop),
+            ),
+            Positioned(
+              left: 6,
+              top: 6,
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: const Color(0x993D3D39),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const Icon(
+                  Icons.open_with,
+                  size: 16,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
   );
 }
 
-/// Up / down / left / right buttons around a reset button. Holding an
-/// arrow keeps moving the photo.
+/// Up / down / left / right buttons around a reset button (or, [compact],
+/// in one row with it). Holding an arrow keeps moving the photo.
 class _MovePad extends StatelessWidget {
   const _MovePad({
     required this.onStart,
     required this.onEnd,
     required this.onReset,
+    this.compact = false,
   });
 
   final void Function(Offset direction) onStart;
   final VoidCallback onEnd;
   final VoidCallback onReset;
+  final bool compact;
 
   Widget _arrow(IconData icon, Offset direction, String label) => Semantics(
     button: true,
@@ -211,19 +237,47 @@ class _MovePad extends StatelessWidget {
       onPointerUp: (_) => onEnd(),
       onPointerCancel: (_) => onEnd(),
       child: Container(
-        width: 48,
-        height: 48,
+        width: compact ? null : 48,
+        height: compact ? 44 : 48,
         decoration: BoxDecoration(
-          color: const Color(0xFFEDEBE8),
+          color: Brand.tealSoft,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(icon, color: Brand.charcoal),
+        child: Icon(icon, color: Brand.tealDark),
       ),
     ),
   );
 
+  Widget _resetButton() => SizedBox(
+    width: compact ? 40 : 48,
+    height: compact ? 44 : 48,
+    child: IconButton(
+      tooltip: 'Reset position',
+      padding: EdgeInsets.zero,
+      onPressed: onReset,
+      icon: const Icon(Icons.center_focus_strong_outlined, color: Brand.muted),
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) => compact
+      ? Row(
+          children: [
+            for (final (icon, direction, label) in const [
+              (Icons.keyboard_arrow_left, Offset(-1, 0), 'Move photo left'),
+              (Icons.keyboard_arrow_up, Offset(0, -1), 'Move photo up'),
+              (Icons.keyboard_arrow_down, Offset(0, 1), 'Move photo down'),
+              (Icons.keyboard_arrow_right, Offset(1, 0), 'Move photo right'),
+            ]) ...[
+              Expanded(child: _arrow(icon, direction, label)),
+              const SizedBox(width: 5),
+            ],
+            _resetButton(),
+          ],
+        )
+      : _pad();
+
+  Widget _pad() => Column(
     children: [
       _arrow(Icons.keyboard_arrow_up, const Offset(0, -1), 'Move photo up'),
       const SizedBox(height: 6),
@@ -236,18 +290,7 @@ class _MovePad extends StatelessWidget {
             'Move photo left',
           ),
           const SizedBox(width: 6),
-          SizedBox(
-            width: 48,
-            height: 48,
-            child: IconButton(
-              tooltip: 'Reset position',
-              onPressed: onReset,
-              icon: const Icon(
-                Icons.center_focus_strong_outlined,
-                color: Brand.muted,
-              ),
-            ),
-          ),
+          _resetButton(),
           const SizedBox(width: 6),
           _arrow(
             Icons.keyboard_arrow_right,

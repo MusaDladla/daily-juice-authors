@@ -133,6 +133,10 @@ class _HomeScreenState extends State<HomeScreen> {
         _search.text.trim().isNotEmpty ||
         _dateFilter != null ||
         _filter != _Filter.all;
+    final drafts = juices.where((j) => j.status == JuiceStatus.draft).length;
+    final width = MediaQuery.sizeOf(context).width;
+    // Two page thumbnails side by side on a phone, more on wider screens.
+    final columns = ((width - 20) / 200).floor().clamp(2, 6);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -143,10 +147,17 @@ class _HomeScreenState extends State<HomeScreen> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
               SliverToBoxAdapter(
-                child: _Hero(profile: profile, onProfile: _openProfile),
+                child: _Hero(
+                  profile: profile,
+                  greeting:
+                      '${juices.isEmpty ? 'Welcome' : 'Welcome back'}, '
+                      '${profile.name.trim()}',
+                  onProfile: _openProfile,
+                  onCreate: _create,
+                ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
                 sliver: SliverList.list(
                   children: [
                     if (_update case final update?) ...[
@@ -155,93 +166,52 @@ class _HomeScreenState extends State<HomeScreen> {
                         onDownload: () => _downloadUpdate(update),
                         onLater: () => setState(() => _update = null),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 18),
                     ],
-                    Text(
-                      '${juices.isEmpty ? 'Welcome' : 'Welcome back'}, '
-                      '${profile.name.trim()}',
-                      style: Brand.heading(26),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'MY DAILY JUICES',
+                            style: Brand.heading(22),
+                          ),
+                        ),
+                        if (juices.isNotEmpty)
+                          Text(
+                            juices.length == 1
+                                ? '1 page'
+                                : '${juices.length} pages',
+                            style: const TextStyle(
+                              color: Brand.muted,
+                              fontSize: 13,
+                            ),
+                          ),
+                      ],
                     ),
-                    const SizedBox(height: 14),
-                    FilledButton.icon(
-                      onPressed: _create,
-                      icon: const Icon(Icons.edit_note, size: 28),
-                      label: const Text('CREATE DAILY JUICE'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(64, 62),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 28, 16, 0),
-                sliver: SliverList.list(
-                  children: [
-                    Text('MY DAILY JUICES', style: Brand.heading(20)),
                     if (juices.isNotEmpty) ...[
                       const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _search,
-                              textInputAction: TextInputAction.search,
-                              decoration: InputDecoration(
-                                hintText: 'Search by title or date',
-                                prefixIcon: const Icon(Icons.search),
-                                suffixIcon: _search.text.isEmpty
-                                    ? null
-                                    : IconButton(
-                                        tooltip: 'Clear search',
-                                        icon: const Icon(Icons.close),
-                                        onPressed: _search.clear,
-                                      ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          IconButton.filledTonal(
-                            tooltip: 'Find by date',
-                            iconSize: 26,
-                            style: IconButton.styleFrom(
-                              minimumSize: const Size(52, 52),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                            onPressed: juices.isEmpty
-                                ? null
-                                : () => _pickDateFilter(juices),
-                            icon: const Icon(Icons.calendar_month_outlined),
-                          ),
-                        ],
-                      ),
+                      _searchField(juices),
                       const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final f in _Filter.values)
-                            ChoiceChip(
-                              label: Text(switch (f) {
-                                _Filter.all => 'All',
-                                _Filter.drafts => 'Drafts',
-                                _Filter.generated => 'Generated',
-                              }),
-                              selected: _filter == f,
-                              onSelected: (_) => setState(() => _filter = f),
-                            ),
-                          if (_dateFilter != null)
-                            InputChip(
-                              avatar: const Icon(Icons.event, size: 18),
-                              label: Text(friendlyDate(_dateFilter!)),
-                              onDeleted: () =>
-                                  setState(() => _dateFilter = null),
-                            ),
-                        ],
+                      _FilterSwitch(
+                        value: _filter,
+                        drafts: drafts,
+                        generated: juices.length - drafts,
+                        onChanged: (f) => setState(() => _filter = f),
                       ),
-                      const SizedBox(height: 6),
+                      if (_dateFilter != null) ...[
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: InputChip(
+                            avatar: const Icon(Icons.event, size: 18),
+                            label: Text(friendlyDate(_dateFilter!)),
+                            onDeleted: () => setState(() => _dateFilter = null),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 4),
                     ],
                   ],
                 ),
@@ -257,7 +227,9 @@ class _HomeScreenState extends State<HomeScreen> {
               else
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  sliver: SliverList.list(children: _groupedTiles(results)),
+                  sliver: SliverList.list(
+                    children: _groupedGrid(results, columns),
+                  ),
                 ),
               const SliverToBoxAdapter(
                 child: SafeArea(top: false, child: YfcFooter()),
@@ -269,27 +241,157 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Results grouped under month headings ("OCTOBER 2026").
-  List<Widget> _groupedTiles(List<DailyJuice> results) {
-    final out = <Widget>[];
-    String? month;
+  Widget _searchField(List<DailyJuice> juices) {
+    final round = BorderRadius.circular(26);
+    return TextField(
+      controller: _search,
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        hintText: 'Search by title or date',
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(vertical: 14),
+        border: OutlineInputBorder(borderRadius: round),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: round,
+          borderSide: const BorderSide(color: Brand.line),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: round,
+          borderSide: const BorderSide(color: Brand.teal, width: 2),
+        ),
+        prefixIcon: const Icon(Icons.search, color: Brand.muted),
+        suffixIcon: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_search.text.isNotEmpty)
+              IconButton(
+                tooltip: 'Clear search',
+                icon: const Icon(Icons.close),
+                onPressed: _search.clear,
+              ),
+            Padding(
+              padding: const EdgeInsets.only(right: 5),
+              child: IconButton.filledTonal(
+                tooltip: 'Find by date',
+                onPressed: () => _pickDateFilter(juices),
+                icon: const Icon(Icons.calendar_month_outlined, size: 20),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Page thumbnails in rows of [columns], grouped under month headings
+  /// ("OCTOBER 2026").
+  List<Widget> _groupedGrid(List<DailyJuice> results, int columns) {
+    final groups = <String, List<DailyJuice>>{};
     for (final j in results) {
       final m = '${_monthNames[j.date.month - 1]} ${j.date.year}';
-      if (m != month) {
-        month = m;
+      (groups[m] ??= []).add(j);
+    }
+    final out = <Widget>[];
+    for (final MapEntry(key: month, value: items) in groups.entries) {
+      out.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 8),
+          child: Text(
+            month,
+            style: Brand.heading(
+              15,
+              color: Brand.tealDark,
+            ).copyWith(letterSpacing: 1.2),
+          ),
+        ),
+      );
+      for (var i = 0; i < items.length; i += columns) {
+        if (i > 0) out.add(const SizedBox(height: 12));
         out.add(
-          Padding(
-            padding: const EdgeInsets.only(top: 14, bottom: 8),
-            child: Text(m, style: Brand.heading(15, color: Brand.muted)),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var c = 0; c < columns; c++) ...[
+                  if (c > 0) const SizedBox(width: 12),
+                  Expanded(
+                    child: i + c < items.length
+                        ? _JuiceCard(juice: items[i + c])
+                        : const SizedBox(),
+                  ),
+                ],
+              ],
+            ),
           ),
         );
-      } else {
-        out.add(const SizedBox(height: 10));
       }
-      out.add(_JuiceTile(juice: j));
     }
     return out;
   }
+}
+
+/// All / Drafts / Generated, as one switch with counts.
+class _FilterSwitch extends StatelessWidget {
+  const _FilterSwitch({
+    required this.value,
+    required this.drafts,
+    required this.generated,
+    required this.onChanged,
+  });
+
+  final _Filter value;
+  final int drafts;
+  final int generated;
+  final ValueChanged<_Filter> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(3),
+    decoration: BoxDecoration(
+      color: Brand.tealSoft,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      children: [
+        for (final f in _Filter.values)
+          Expanded(
+            child: Semantics(
+              selected: value == f,
+              button: true,
+              child: Material(
+                color: value == f ? Brand.teal : Colors.transparent,
+                borderRadius: BorderRadius.circular(9),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(9),
+                  onTap: () => onChanged(f),
+                  child: SizedBox(
+                    height: 40,
+                    child: Center(
+                      child: Text(
+                        switch (f) {
+                          _Filter.all => 'All',
+                          _Filter.drafts => 'Drafts · $drafts',
+                          _Filter.generated => 'Generated · $generated',
+                        },
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: value == f
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: value == f ? Colors.white : Brand.tealDark,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 /// "New version available", with what changed and how to install it.
@@ -307,7 +409,7 @@ class _UpdateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       side: const BorderSide(color: SectionStyle.accent, width: 1.5),
     ),
     child: Padding(
@@ -361,62 +463,135 @@ class _UpdateCard extends StatelessWidget {
   );
 }
 
+/// The teal header: app name, the author's photo, greeting, ministry line
+/// and the main button.
 class _Hero extends StatelessWidget {
-  const _Hero({required this.profile, required this.onProfile});
+  const _Hero({
+    required this.profile,
+    required this.greeting,
+    required this.onProfile,
+    required this.onCreate,
+  });
 
   final Profile profile;
+  final String greeting;
   final VoidCallback onProfile;
+  final VoidCallback onCreate;
 
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    // Straight-edged, with the author's photo on the left of the name,
-    // the way the photo sits beside the title on a Daily Juice page.
-    return Container(
-      color: Brand.charcoal,
-      child: Stack(
-        children: [
-          const Positioned.fill(
-            child: CustomPaint(
-              painter: StripePainter(color: Color(0x12FFFFFF)),
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(16, top + 18, 16, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    _ProfilePhoto(profile: profile, onTap: onProfile),
-                    const SizedBox(width: 14),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AppNameMark(),
-                          SizedBox(height: 4),
-                          Text(
-                            Ministry.tagline,
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
+    const soft = Color(0xD9FFFFFF);
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
+      child: ColoredBox(
+        color: Brand.teal,
+        child: Stack(
+          children: [
+            const Positioned.fill(child: BandStripes()),
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, top + 14, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(child: AppNameMark(size: 26)),
+                      const SizedBox(width: 12),
+                      _ProfilePhoto(profile: profile, onTap: onProfile),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    dayAndMonth(DateTime.now()),
+                    style: const TextStyle(color: soft, fontSize: 14),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(greeting, style: Brand.heading(32, color: Colors.white)),
+                  const SizedBox(height: 6),
+                  const Text(
+                    Ministry.tagline,
+                    style: TextStyle(color: soft, fontSize: 13.5),
+                  ),
+                  const SizedBox(height: 3),
+                  const Row(
+                    children: [
+                      Icon(Icons.public, size: 15, color: soft),
+                      SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          Ministry.reach,
+                          style: TextStyle(color: soft, fontSize: 13.5),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                const ReachPill(),
-              ],
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _NewJuiceButton(onTap: onCreate),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+/// The coral "NEW DAILY JUICE" button.
+class _NewJuiceButton extends StatelessWidget {
+  const _NewJuiceButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'New Daily Juice',
+    excludeSemantics: true,
+    child: Material(
+      color: Brand.coral,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 11, 14, 11),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0x1F1C1C1A),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.add, size: 26, color: Brand.ink),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'NEW DAILY JUICE',
+                      style: Brand.heading(22).copyWith(letterSpacing: 1),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'Write, preview and share a page',
+                      style: TextStyle(color: Color(0xCC1C1C1A), fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: Brand.ink),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// The author's photo (opens the profile), with a small edit badge.
@@ -436,34 +611,39 @@ class _ProfilePhoto extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Container(
-            width: 64,
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.white, width: 2),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x66000000),
-                  blurRadius: 6,
-                  offset: Offset(2, 3),
-                ),
-              ],
+            width: 52,
+            height: 52,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white,
             ),
-            child: StoredImage(
-              path: profile.photoPath,
-              builder: (_, image) =>
-                  CroppedPhoto(image: image, crop: profile.photoCrop),
+            padding: const EdgeInsets.all(2),
+            child: ClipOval(
+              child: FittedBox(
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: 48,
+                  child: StoredImage(
+                    path: profile.photoPath,
+                    builder: (_, image) =>
+                        CroppedPhoto(image: image, crop: profile.photoCrop),
+                  ),
+                ),
+              ),
             ),
           ),
           Positioned(
-            right: -6,
-            bottom: -6,
+            right: -4,
+            bottom: -4,
             child: Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Brand.coral,
                 shape: BoxShape.circle,
-                border: Border.all(color: Brand.charcoal, width: 1.5),
+                border: Border.all(color: Brand.teal, width: 1.5),
               ),
-              child: const Icon(Icons.edit, size: 12, color: Brand.charcoal),
+              child: const Icon(Icons.edit, size: 12, color: Brand.ink),
             ),
           ),
         ],
@@ -496,8 +676,8 @@ class _EmptyResults extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           !hasAny
-              ? 'You have not written a Daily Juice yet. Tap “Create '
-                    'Daily Juice” to start.'
+              ? 'You have not written a Daily Juice yet. Tap “New Daily '
+                    'Juice” to start.'
               : 'No Daily Juice matches your search.',
           textAlign: TextAlign.center,
           style: const TextStyle(color: Brand.muted, fontSize: 15),
@@ -509,8 +689,9 @@ class _EmptyResults extends StatelessWidget {
   );
 }
 
-class _JuiceTile extends StatelessWidget {
-  const _JuiceTile({required this.juice});
+/// One Daily Juice: its page, status, title and date.
+class _JuiceCard extends StatelessWidget {
+  const _JuiceCard({required this.juice});
 
   final DailyJuice juice;
 
@@ -556,71 +737,92 @@ class _JuiceTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => generated ? _view(context) : _edit(context),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-          child: Row(
-            children: [
-              JuiceThumbnail(juice: juice),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      juice.title.trim().isEmpty
-                          ? 'UNTITLED'
-                          : juice.title.trim().toUpperCase(),
-                      style: Brand.heading(21),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      friendlyDate(juice.date),
-                      style: const TextStyle(color: Brand.muted),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: Brand.line)),
+              ),
+              child: JuiceThumbnail(
+                juice: juice,
+                width: double.infinity,
+                bordered: false,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 0, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _StatusChip(generated: generated),
-                        if (!generated) ...[
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              'Edited ${timeAgo(juice.updatedAt)}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Brand.muted,
-                                fontSize: 12,
-                              ),
-                            ),
+                        Text(
+                          juice.title.trim().isEmpty
+                              ? 'UNTITLED'
+                              : juice.title.trim().toUpperCase(),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Brand.heading(17),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          generated
+                              ? shortDate(juice.date)
+                              : '${shortDate(juice.date)} · '
+                                    'edited ${timeAgo(juice.updatedAt)}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Brand.muted,
+                            fontSize: 12,
                           ),
-                        ],
+                        ),
+                        const SizedBox(height: 8),
+                        _StatusChip(generated: generated),
                       ],
                     ),
-                  ],
-                ),
-              ),
-              PopupMenuButton<String>(
-                onSelected: (v) {
-                  if (v == 'edit') _edit(context);
-                  if (v == 'view') _view(context);
-                  if (v == 'delete') _delete(context);
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'edit',
-                    child: Text(generated ? 'Edit' : 'Continue writing'),
                   ),
-                  if (generated)
-                    const PopupMenuItem(
-                      value: 'view',
-                      child: Text('View, save or share'),
+                  SizedBox(
+                    width: 36,
+                    height: 36,
+                    child: PopupMenuButton<String>(
+                      tooltip: 'More options',
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(
+                        Icons.more_vert,
+                        size: 20,
+                        color: Brand.muted,
+                      ),
+                      onSelected: (v) {
+                        if (v == 'edit') _edit(context);
+                        if (v == 'view') _view(context);
+                        if (v == 'delete') _delete(context);
+                      },
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: Text(generated ? 'Edit' : 'Continue writing'),
+                        ),
+                        if (generated)
+                          const PopupMenuItem(
+                            value: 'view',
+                            child: Text('View, save or share'),
+                          ),
+                        const PopupMenuItem(
+                          value: 'delete',
+                          child: Text('Delete'),
+                        ),
+                      ],
                     ),
-                  const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                  ),
                 ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -634,20 +836,29 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    padding: const EdgeInsets.fromLTRB(8, 3, 8, 2),
     decoration: BoxDecoration(
-      color: generated ? const Color(0xFFE6F2E7) : const Color(0xFFF1F0EE),
-      borderRadius: BorderRadius.circular(20),
+      color: generated ? Brand.ok : Brand.coral,
+      borderRadius: BorderRadius.circular(10),
     ),
-    child: Text(
-      generated ? 'GENERATED' : 'DRAFT',
-      style: TextStyle(
-        fontFamily: Brand.condensed,
-        fontWeight: FontWeight.w700,
-        fontSize: 14,
-        letterSpacing: 0.6,
-        color: generated ? Brand.ok : Brand.muted,
-      ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (generated) ...[
+          const Icon(Icons.check, size: 12, color: Colors.white),
+          const SizedBox(width: 3),
+        ],
+        Text(
+          generated ? 'GENERATED' : 'DRAFT',
+          style: TextStyle(
+            fontFamily: Brand.condensed,
+            fontWeight: FontWeight.w700,
+            fontSize: 12.5,
+            letterSpacing: 0.8,
+            color: generated ? Colors.white : Brand.ink,
+          ),
+        ),
+      ],
     ),
   );
 }

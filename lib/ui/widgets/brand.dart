@@ -33,18 +33,29 @@ class AppNameMark extends StatelessWidget {
       Container(
         padding: const EdgeInsets.fromLTRB(7, 3, 7, 2),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Brand.coral,
           borderRadius: BorderRadius.circular(5),
         ),
         child: Text(
           'AUTHORS',
           style: Brand.heading(
             size * 0.45,
-            color: Brand.charcoal,
+            color: Brand.ink,
           ).copyWith(letterSpacing: 1.6),
         ),
       ),
     ],
+  );
+}
+
+/// The faint template stripes over a teal header.
+class BandStripes extends StatelessWidget {
+  const BandStripes({super.key});
+
+  @override
+  Widget build(BuildContext context) => const CustomPaint(
+    painter: StripePainter(color: Color(0x12FFFFFF)),
+    size: Size.infinite,
   );
 }
 
@@ -87,7 +98,7 @@ class YfcFooter extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(16, 28, 16, 20),
     child: Column(
       children: [
-        Container(width: 40, height: 3, color: Brand.stripe),
+        Container(width: 40, height: 3, color: Brand.line),
         const SizedBox(height: 12),
         Text(
           Ministry.createdBy.toUpperCase(),

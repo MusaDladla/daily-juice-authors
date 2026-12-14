@@ -4,9 +4,9 @@ import '../theme.dart';
 
 /// A titled card grouping one part of the Daily Juice form.
 ///
-/// With a [section] style, the card carries that part's colour: an accent
-/// stripe, a tinted header with an icon badge, and its fields, cursor and
-/// buttons in the same colour. Without one it stays neutral (profile).
+/// The header shows the step [number] in a teal ring, which turns into a
+/// green tick once the part is [complete]. With a [section] style, its
+/// fields, cursor and buttons take that part's colour.
 class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
@@ -16,6 +16,7 @@ class SectionCard extends StatelessWidget {
     this.subtitle,
     this.complete = false,
     this.section,
+    this.number,
   });
 
   final String title;
@@ -24,23 +25,53 @@ class SectionCard extends StatelessWidget {
   final Widget child;
   final SectionStyle? section;
 
+  /// The step number shown until the part is complete.
+  final int? number;
+
   /// Shows a check mark once this part of the Daily Juice is ready.
   final bool complete;
 
-  Widget _check() => AnimatedSwitcher(
+  Widget _badge() => AnimatedSwitcher(
     duration: const Duration(milliseconds: 200),
     child: complete
-        ? const Padding(
-            key: ValueKey(true),
-            padding: EdgeInsets.only(right: 6),
-            child: Icon(
-              Icons.check_circle,
-              size: 20,
+        ? Container(
+            key: const ValueKey(true),
+            width: 26,
+            height: 26,
+            margin: const EdgeInsets.only(right: 10),
+            decoration: const BoxDecoration(
               color: Brand.ok,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.check,
+              size: 16,
+              color: Colors.white,
               semanticLabel: 'Complete',
             ),
           )
-        : const SizedBox(key: ValueKey(false)),
+        : number == null
+        ? const SizedBox(key: ValueKey(false))
+        : Container(
+            key: const ValueKey(false),
+            width: 26,
+            height: 26,
+            margin: const EdgeInsets.only(right: 10),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Brand.teal, width: 2),
+            ),
+            child: Text(
+              '$number',
+              style: const TextStyle(
+                color: Brand.teal,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                height: 1,
+              ),
+            ),
+          ),
   );
 
   @override
@@ -49,82 +80,35 @@ class SectionCard extends StatelessWidget {
     final header = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        if (s != null) ...[
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: s.color,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(s.icon, size: 18, color: Colors.white),
-          ),
-          const SizedBox(width: 10),
-        ],
-        _check(),
+        _badge(),
         Expanded(
           child: Text(
             title.toUpperCase(),
-            style: Brand.heading(19, color: s?.color ?? Brand.ink),
+            style: Brand.heading(19).copyWith(letterSpacing: 0.4),
           ),
         ),
         ?trailing,
       ],
     );
-    final subtitleText = subtitle == null
-        ? null
-        : Text(
-            subtitle!,
-            style: const TextStyle(color: Brand.muted, fontSize: 13),
-          );
-
-    if (s == null) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              header,
-              if (subtitleText != null) ...[
-                const SizedBox(height: 2),
-                subtitleText,
-              ],
-              const SizedBox(height: 12),
-              child,
-            ],
-          ),
-        ),
-      );
-    }
-
     return Card(
-      clipBehavior: Clip.antiAlias,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: s.color, width: 5)),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              color: s.color.withValues(alpha: 0.07),
-              padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  header,
-                  if (subtitleText != null) ...[
-                    const SizedBox(height: 6),
-                    subtitleText,
-                  ],
-                ],
+            header,
+            if (subtitle case final text?) ...[
+              const SizedBox(height: 4),
+              Text(
+                text,
+                style: const TextStyle(color: Brand.muted, fontSize: 13),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 14, 14),
-              child: _SectionTheme(color: s.color, child: child),
-            ),
+            ],
+            const SizedBox(height: 12),
+            if (s == null)
+              child
+            else
+              _SectionTheme(color: s.color, child: child),
           ],
         ),
       ),

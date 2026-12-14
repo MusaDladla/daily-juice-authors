@@ -13,23 +13,25 @@ the finished page as a high-quality image.
    Youth For Christ branch. The photo is framed automatically. Drag it, use the
    arrows to move it up, down, left and right, or zoom. It is never distorted,
    and a live preview shows the header exactly as it will print.
-2. **Create Daily Juice**: title, date, Theme Scripture + reference, main
+2. **New Daily Juice**: title, date, Theme Scripture + reference, main
    message, Further Study references.
-3. **Live preview**: the real template, updating as you type (pinch to zoom).
+3. **See the page**: the real template, updating as you type (pinch to zoom;
+   **EDIT HERE** lets you tap a part of the page and type on it).
 4. **Generate Daily Juice**: final validation, then a 2480 × 3508 px PNG.
 5. **Save / Share**: save to the gallery ("The Daily Juice" album) or share
    straight to WhatsApp, Facebook, Instagram, etc.
 
 ## Dashboard
 
-Kept minimal: the ministry header, a welcome line, **Create Daily Juice**, and
-**My Daily Juices**: one list holding every Daily Juice exactly once.
+Kept minimal: a teal header with the ministry statements, a welcome line and
+the coral **New Daily Juice** button, then **My Daily Juices**: every Daily
+Juice exactly once, as page thumbnails two to a row (more on wide screens).
 
 - Drafts are marked DRAFT with when they were last edited; tap one to continue
   writing. Drafts save as you type and the moment the app is left.
 - Search by title or date ("october", "8 October 2026", "08/10/2026",
   "Thursday"), a calendar that offers only days that have a Daily Juice, and
-  All / Drafts / Generated filters. Results are grouped by month.
+  an All / Drafts / Generated switch with counts. Results are grouped by month.
 - Footer: "Created by Youth For Christ".
 
 ## Writing aids
@@ -40,8 +42,9 @@ Kept minimal: the ministry header, a welcome line, **Create Daily Juice**, and
 - **Smart paste**: pasting text that is over a limit opens a "Shorten" sheet
   with the full pasted text and a live counter. It is only inserted once it
   fits, and nothing is cut automatically.
-- **Progress**: each section shows ✓ when complete; the bottom bar shows
-  "3 of 5 sections complete" or "Ready to generate".
+- **Progress**: the five sections are numbered and turn into a green ✓ when
+  complete; the bottom bar names what is still needed ("Still needed: Theme
+  Scripture, Further Study") or says "All 5 parts done – ready to generate".
 - Drafts save automatically. A note appears if another Daily Juice already
   uses the chosen date. Enter on the last reference starts the next one.
 - Each Daily Juice in the list shows a live thumbnail. Generated images are
@@ -103,6 +106,15 @@ engine, and every element sits within a few pixels of the original
 - If content still would not fit, the edit is refused at input time
   ("There is no more space on the Daily Juice page…"). The page-space meter
   under the message shows how full the page is.
+
+## Look
+
+Colours live in `lib/ui/theme.dart` (`Brand`): deep teal `#0F5F5A` for
+headers and selected states (with the template's diagonal stripes, faint),
+coral `#FF9A76` with dark text for the one main action on each screen (New
+Daily Juice, Generate, Save), and a soft teal tint for counters and switches.
+Green means done, amber near a limit, red a problem. The Daily Juice page
+itself keeps its own greys.
 
 ## Project layout
 

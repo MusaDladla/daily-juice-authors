@@ -51,10 +51,18 @@ class _StoredImageState extends State<StoredImage> {
 
 /// A small live rendering of a Daily Juice page, for lists.
 class JuiceThumbnail extends StatelessWidget {
-  const JuiceThumbnail({super.key, required this.juice, this.width = 66});
+  const JuiceThumbnail({
+    super.key,
+    required this.juice,
+    this.width = 66,
+    this.bordered = true,
+  });
 
   final DailyJuice juice;
   final double width;
+
+  /// A thin frame around the page (off inside a card).
+  final bool bordered;
 
   static final Map<String, TemplateLayout> _layouts = {};
 
@@ -77,7 +85,7 @@ class JuiceThumbnail extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: Colors.white,
-          border: Border.all(color: const Color(0xFFDDDBD7)),
+          border: bordered ? Border.all(color: const Color(0xFFDDDBD7)) : null,
         ),
         child: StoredImage(
           path: juice.profileImagePath,

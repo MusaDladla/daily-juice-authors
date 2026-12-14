@@ -239,36 +239,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
+          flexibleSpace: const ClipRRect(
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+            child: BandStripes(),
+          ),
           title: Text(widget.firstRun ? 'CREATE YOUR PROFILE' : 'YOUR PROFILE'),
           automaticallyImplyLeading: !widget.firstRun,
         ),
         body: SafeArea(
+          bottom: false,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
             children: [
               if (widget.firstRun) ...[
                 const _WelcomeBanner(),
                 const SizedBox(height: 14),
-              ] else ...[
-                const Text(
-                  'Changes apply to new Daily Juices and to drafts. Daily '
-                  'Juices you already generated keep the details they were '
-                  'made with until you edit them.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1.4,
-                    color: Brand.muted,
+              ],
+              if (photo != null || fullName.isNotEmpty) ...[
+                SectionCard(
+                  title: 'How you appear on every page',
+                  child: _HeaderPreview(
+                    fullName: fullName,
+                    photo: photo,
+                    crop: _crop,
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
               ],
               SectionCard(
                 title: 'Profile photo',
                 complete: photo != null,
                 subtitle: photo == null
                     ? 'Required. Choose a clear photo of your face.'
-                    : 'Drag the photo, or use the arrows to move it up, down, '
-                          'left and right. Use the slider to zoom.',
+                    : null,
                 child: Column(
                   children: [
                     if (_loadingPhoto)
@@ -319,7 +322,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               SectionCard(
                 title: 'Your details',
                 complete:
@@ -328,13 +331,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _field(_name, 'Name *', JuiceField.name, Limits.nameChars),
-                    const SizedBox(height: 12),
-                    _field(
-                      _surname,
-                      'Surname *',
-                      JuiceField.surname,
-                      Limits.nameChars,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: _field(
+                            _name,
+                            'Name *',
+                            JuiceField.name,
+                            Limits.nameChars,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _field(
+                            _surname,
+                            'Surname *',
+                            JuiceField.surname,
+                            Limits.nameChars,
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 12),
                     _field(
@@ -347,34 +364,47 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                 ),
               ),
-              if (photo != null || fullName.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                SectionCard(
-                  title: 'On your Daily Juice',
-                  subtitle: 'Your photo and name, exactly as they will appear.',
-                  child: _HeaderPreview(
-                    fullName: fullName,
-                    photo: photo,
-                    crop: _crop,
+              if (!widget.firstRun) ...[
+                const SizedBox(height: 12),
+                const Text(
+                  'Changes apply to new Daily Juices and to drafts. Daily '
+                  'Juices you already generated keep the details they were '
+                  'made with until you edit them.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: Brand.muted,
                   ),
                 ),
               ],
-              const SizedBox(height: 20),
-              FilledButton(
+              const YfcFooter(),
+            ],
+          ),
+        ),
+        bottomNavigationBar: DecoratedBox(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: Brand.line)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              child: FilledButton(
                 onPressed: _saving ? null : _save,
+                style: Brand.mainAction(height: 54),
                 child: _saving
                     ? const SizedBox(
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.5,
-                          color: Colors.white,
+                          color: Brand.ink,
                         ),
                       )
                     : const Text('SAVE PROFILE'),
               ),
-              const YfcFooter(),
-            ],
+            ),
           ),
         ),
       ),
@@ -452,14 +482,10 @@ class _WelcomeBanner extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(16),
     child: Container(
-      color: Brand.charcoal,
+      color: Brand.teal,
       child: Stack(
         children: [
-          const Positioned.fill(
-            child: CustomPaint(
-              painter: StripePainter(color: Color(0x14FFFFFF)),
-            ),
-          ),
+          const Positioned.fill(child: BandStripes()),
           Padding(
             padding: const EdgeInsets.all(18),
             child: Column(
